@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% set active='dashboard' %}
+{% block content %}
+<div class="app-shell">
+{% include '_faculty_sidebar.html' %}
+<div class="main">
+  <div class="topbar">
+    <div>
+      <div class="breadcrumb">Home / Dashboard</div>
+      <h1 data-testid="page-title">Faculty Dashboard</h1>
+    </div>
+    <div class="user-chip"><div class="avatar">{{ session_user.name[0] if session_user.name else 'F' }}</div>
+      <div><b>{{ session_user.name }}</b><br><small class="text-muted">Faculty</small></div>
+    </div>
+  </div>
+
+  <div class="kpi-grid" data-testid="kpi-grid">
+    <div class="kpi"><div class="kpi-icon"><i class="fas fa-users"></i></div><div class="kpi-label">Total Students</div><div class="kpi-value" data-testid="kpi-total-students">{{ stats.total_students }}</div></div>
+    <div class="kpi"><div class="kpi-icon"><i class="fas fa-file-arrow-up"></i></div><div class="kpi-label">Scripts Uploaded</div><div class="kpi-value">{{ stats.scripts_uploaded }}</div></div>
+    <div class="kpi"><div class="kpi-icon"><i class="fas fa-check-double"></i></div><div class="kpi-label">Evaluations Completed</div><div class="kpi-value">{{ stats.evaluations_completed }}</div></div>
+    <div class="kpi"><div class="kpi-icon"><i class="fas fa-hourglass-half"></i></div><div class="kpi-label">Pending Reviews</div><div class="kpi-value">{{ stats.pending_reviews }}</div></div>
+    <div class="kpi"><div class="kpi-icon"><i class="fas fa-chart-line"></i></div><div class="kpi-label">Avg Class Score</div><div class="kpi-value">{{ stats.avg_score }}%</div></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Recent Evaluations <small>Latest 8</small></div>
+      <div class="table-wrap" style="max-height:340px">
+        <table class="data-table">
+          <thead><tr><th>Reg No</th><th>Student</th><th>Marks</th><th>%</th><th>Grade</th><th>Status</th></tr></thead>
+          <tbody data-testid="recent-evaluations">
+          {% for r in recent %}
+            <tr><td>{{ r.reg_no }}</td><td>{{ r.name }}</td><td class="num">{{ r.total_marks }}/{{ r.max_total }}</td>
+              <td class="num">{{ r.percentage }}%</td><td><span class="badge badge-primary">{{ r.grade }}</span></td>
+              <td><span class="badge status-{{ r.status }}">{{ r.status }}</span></td></tr>
+          {% else %}
+            <tr><td colspan="6" class="text-center text-muted">No evaluations yet</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Grade Distribution</div>
+      <div class="pie-wrap"><div class="pie" id="grade-pie"></div><ul class="pie-legend" id="grade-legend" style="list-style:none;flex:1"></ul></div>
+      <div class="mt-3">
+        <div class="card-title">Active Exams</div>
+        {% for e in exams %}
+          <div class="flex-between mb-1" style="padding:10px;background:#f8faff;border-radius:10px">
+            <div><b>{{ e.subject }}</b><br><small class="text-muted">{{ e.exam_name }} · {{ e.date or '' }}</small></div>
+            <span class="badge status-{{ e.status }}">{{ e.status }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="mt-3 flex gap-2">
+    <a href="{{ url_for('upload_question') }}" class="btn btn-primary" data-testid="btn-new-question"><i class="fas fa-plus"></i> New Question Paper</a>
+    <a href="{{ url_for('marks_matrix') }}" class="btn btn-secondary"><i class="fas fa-table"></i> View Marks Matrix</a>
+    <a href="{{ url_for('analytics') }}" class="btn btn-secondary"><i class="fas fa-chart-column"></i> View Analytics</a>
+  </div>
+</div>
+</div>
+<script>
+  const grades = {{ grade_dist|tojson }};
+  const palette = { 'O':'#0A66FF','A+':'#1E88E5','A':'#42A5F5','B+':'#64B5F6','B':'#90CAF9','C':'#F59E0B','F':'#DC2626' };
+  const segs = Object.entries(grades).map(([k,v]) => ({ label:'Grade '+k, value:v, color:palette[k]||'#64748B' }));
+  if (segs.length) renderPie(document.getElementById('grade-pie'), document.getElementById('grade-legend'), segs);
+  else document.getElementById('grade-pie').style.background = '#f1f5f9';
+</script>
+{% endblock %}

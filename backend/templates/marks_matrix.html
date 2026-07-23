@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+{% set active='matrix' %}
+{% block content %}
+<div class="app-shell">
+{% include '_faculty_sidebar.html' %}
+<div class="main">
+  <div class="breadcrumb">Faculty / Marks Matrix</div>
+  <div class="flex-between mb-2">
+    <h1>Step 7 · Marks Matrix <small class="text-muted" style="font-size:14px">— {{ exam.subject }}</small></h1>
+    <div class="flex gap-1">
+      <a href="{{ url_for('matrix_download', fmt='excel', exam_id=exam.id) }}" class="btn btn-secondary" data-testid="btn-download-excel"><i class="fas fa-file-excel"></i> Download Excel</a>
+      <a href="{{ url_for('matrix_download', fmt='pdf', exam_id=exam.id) }}" class="btn btn-secondary" data-testid="btn-download-pdf"><i class="fas fa-file-pdf"></i> Download PDF</a>
+    </div>
+  </div>
+
+  <div class="card mb-2">
+    <div class="flex gap-2">
+      <div class="form-group" style="flex:1"><label>Search Student</label>
+        <input class="form-control" id="search" placeholder="Reg no or name..." data-testid="input-search">
+      </div>
+      <div class="form-group" style="flex:1"><label>Filter Section</label>
+        <select class="form-control" id="sec-filter" data-testid="filter-section">
+          <option value="">All Sections</option>
+          <option>Section A</option><option>Section B</option><option>Section C</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Sort</label>
+        <select class="form-control" id="sort" data-testid="sort-select">
+          <option value="reg">Reg No</option><option value="total">Total (desc)</option><option value="name">Name</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table" id="matrix" data-testid="matrix-table">
+      <thead>
+        <tr>
+          <th>Reg No</th><th>Student Name</th>
+          {% for q in questions %}<th>{{ q.question_no }}<br><small>{{ q.max_marks }}</small></th>{% endfor %}
+          <th>Section A</th><th>Section B</th><th>Section C</th><th>Total</th><th>%</th><th>Grade</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr data-total="{{ r.total }}" data-name="{{ r.name }}" data-reg="{{ r.reg_no }}">
+          <td>{{ r.reg_no }}</td><td>{{ r.name }}</td>
+          {% for q in questions %}<td class="num">{{ r.q_marks.get(q.id, '-') }}</td>{% endfor %}
+          <td class="num">{{ r.section_totals['Section A']|round(1) }}</td>
+          <td class="num">{{ r.section_totals['Section B']|round(1) }}</td>
+          <td class="num">{{ r.section_totals['Section C']|round(1) }}</td>
+          <td class="num"><b>{{ r.total }}</b></td>
+          <td class="num">{{ r.percentage }}%</td>
+          <td><span class="badge badge-primary">{{ r.grade }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+</div>
+<script>
+const tbody = document.querySelector('#matrix tbody');
+const rows = [...tbody.querySelectorAll('tr')];
+// highlight topper
+let top = -1, topRow;
+rows.forEach(r => { const t=+r.dataset.total; if (t>top){top=t; topRow=r;} });
+if (topRow) topRow.style.background = 'linear-gradient(90deg, #FEF3C7, transparent)';
+
+function apply() {
+  const q = document.getElementById('search').value.toLowerCase();
+  rows.forEach(r => { r.style.display = (r.dataset.name.toLowerCase().includes(q) || r.dataset.reg.toLowerCase().includes(q)) ? '' : 'none'; });
+  const sort = document.getElementById('sort').value;
+  const sorted = [...rows].sort((a,b) => {
+    if (sort==='total') return +b.dataset.total - +a.dataset.total;
+    if (sort==='name') return a.dataset.name.localeCompare(b.dataset.name);
+    return a.dataset.reg.localeCompare(b.dataset.reg);
+  });
+  sorted.forEach(r => tbody.appendChild(r));
+}
+['search','sec-filter','sort'].forEach(id => document.getElementById(id).addEventListener('input', apply));
+</script>
+{% endblock %}

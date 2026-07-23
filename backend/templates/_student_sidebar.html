@@ -1,0 +1,13 @@
+<aside class="sidebar" data-testid="student-sidebar">
+  <div class="brand">
+    <small>Student · Results Portal</small>
+    <h2><i class="fas fa-brain"></i> ExamMind</h2>
+  </div>
+  <nav>
+    <a href="{{ url_for('student_dashboard') }}" class="{% if active=='dashboard' %}active{% endif %}" data-testid="nav-dashboard"><i class="fas fa-gauge-high"></i> Dashboard</a>
+    <a href="{{ url_for('student_dashboard') }}#status" data-testid="nav-status"><i class="fas fa-list-check"></i> Evaluation Status</a>
+    <a href="{{ url_for('student_downloads') }}" class="{% if active=='downloads' %}active{% endif %}" data-testid="nav-downloads"><i class="fas fa-cloud-arrow-down"></i> Downloads</a>
+    <div class="divider"></div>
+    <a href="{{ url_for('logout') }}" data-testid="nav-logout"><i class="fas fa-arrow-right-from-bracket"></i> Logout</a>
+  </nav>
+</aside>

@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="app-shell">
+{% include '_student_sidebar.html' %}
+<div class="main">
+  <div class="breadcrumb">Student / AI Suggestions</div>
+  <h1 class="mb-1">AI Suggestions &amp; Feedback</h1>
+  <p class="text-muted mb-3">{{ script.subject }} — {{ script.exam_name }}</p>
+
+  <div class="grid-2">
+    {% for q in questions %}
+      {% set m = (marks|selectattr('question_id','equalto',q.id)|list|first) %}
+      <div class="card">
+        <div class="flex-between mb-1">
+          <div><b>{{ q.question_no }}</b> <span class="chip">{{ (m.marks_awarded if m else 0) }}/{{ q.max_marks }}</span></div>
+          <span class="confidence-{{ m.confidence if m else 'Low' }}"><i class="fas fa-circle" style="font-size:8px"></i> {{ m.confidence if m else '-' }}</span>
+        </div>
+        <p class="text-muted" style="font-size:13px">{{ q.question_text }}</p>
+        <div class="mt-2" style="background:#f8faff;padding:12px;border-radius:10px">
+          <b class="text-primary"><i class="fas fa-lightbulb"></i> AI Feedback</b>
+          <p class="mt-1" style="font-size:13.5px">{{ m.feedback if m else 'Not evaluated' }}</p>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+
+  <div class="card mt-3">
+    <div class="card-title"><i class="fas fa-wand-magic-sparkles text-primary"></i> Overall AI Feedback</div>
+    <p>{{ eval_row.ai_summary if eval_row else 'Pending evaluation' }}</p>
+  </div>
+
+  <div class="mt-2 flex gap-1">
+    <a href="{{ url_for('student_result', script_id=script_id) }}" class="btn btn-secondary"><i class="fas fa-list-ol"></i> View Result</a>
+    <a href="{{ url_for('student_report_card', script_id=script_id) }}" class="btn btn-secondary"><i class="fas fa-award"></i> Report Card</a>
+    <a href="{{ url_for('download_ai_report', script_id=script_id) }}" class="btn btn-primary"><i class="fas fa-file-pdf"></i> Download AI Suggestions PDF</a>
+  </div>
+</div>
+</div>
+{% endblock %}

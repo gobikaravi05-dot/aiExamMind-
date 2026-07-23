@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="app-shell">
+{% include '_student_sidebar.html' %}
+<div class="main">
+  <div class="breadcrumb">Student / Result</div>
+  <h1 class="mb-1">Question-wise Result</h1>
+  <p class="text-muted mb-3">{{ script.subject }} — {{ script.exam_name }}</p>
+
+  <div class="kpi-grid">
+    <div class="kpi"><div class="kpi-icon"><i class="fas fa-star"></i></div><div class="kpi-label">Total Marks</div><div class="kpi-value" data-testid="result-total">{{ eval_row.total_marks }}/{{ eval_row.max_total }}</div></div>
+    <div class="kpi"><div class="kpi-icon"><i class="fas fa-percent"></i></div><div class="kpi-label">Percentage</div><div class="kpi-value">{{ eval_row.percentage }}%</div></div>
+    <div class="kpi"><div class="kpi-icon"><i class="fas fa-award"></i></div><div class="kpi-label">Grade</div><div class="kpi-value text-primary">{{ eval_row.grade }}</div></div>
+  </div>
+
+  <div class="card mb-2">
+    <div class="card-title">Question-wise Marks</div>
+    <table class="data-table" data-testid="result-table">
+      <thead><tr><th>Question</th><th>Max</th><th>Awarded</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for q in questions %}
+          {% set m = (marks|selectattr('question_id','equalto',q.id)|list|first) %}
+          {% set awarded = m.marks_awarded if m else 0 %}
+          {% set pct = (awarded / q.max_marks * 100) if q.max_marks else 0 %}
+          {% set status = 'Excellent' if pct>=75 else ('Good' if pct>=50 else ('Fair' if pct>=30 else 'Needs Work')) %}
+          {% set cls = 'badge-success' if pct>=75 else ('badge-primary' if pct>=50 else ('badge-warning' if pct>=30 else 'badge-danger')) %}
+          <tr>
+            <td><b>{{ q.question_no }}.</b> {{ q.question_text[:80] }}{% if q.question_text|length>80 %}…{% endif %}</td>
+            <td class="num">{{ q.max_marks }}</td>
+            <td class="num"><b>{{ awarded }}</b></td>
+            <td><span class="badge {{ cls }}">{{ status }}</span></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="grid-3 mb-2">
+    {% for sec, v in section_totals.items() %}{% if v.max > 0 %}
+      <div class="card"><div class="card-title">{{ sec }}</div>
+        <div class="kpi-value">{{ v.scored|round(1) }}/{{ v.max }}</div>
+        <div class="text-muted">{{ (v.scored/v.max*100)|round(1) }}%</div>
+      </div>
+    {% endif %}{% endfor %}
+  </div>
+
+  <div class="card">
+    <div class="card-title">AI Performance Summary</div>
+    <p>{{ eval_row.ai_summary }}</p>
+    {% if remarks %}<hr class="mt-2 mb-2"><p><b>Faculty Remarks:</b> {{ remarks }}</p>{% endif %}
+  </div>
+
+  <div class="mt-2 flex gap-1">
+    <a href="{{ url_for('student_ai_suggestions', script_id=script_id) }}" class="btn btn-secondary"><i class="fas fa-wand-magic-sparkles"></i> AI Suggestions</a>
+    <a href="{{ url_for('student_report_card', script_id=script_id) }}" class="btn btn-secondary"><i class="fas fa-award"></i> Report Card</a>
+    <a href="{{ url_for('download_result', script_id=script_id) }}" class="btn btn-primary"><i class="fas fa-file-pdf"></i> Download Result PDF</a>
+  </div>
+</div>
+</div>
+{% endblock %}

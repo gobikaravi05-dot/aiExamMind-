@@ -1,0 +1,8 @@
+flask
+python-dotenv
+pillow
+pytesseract
+pdf2image
+scikit-learn
+werkzeug
+emergentintegrations

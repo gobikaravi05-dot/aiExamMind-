@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% set active='scripts' %}
+{% block content %}
+<div class="app-shell">
+{% include '_faculty_sidebar.html' %}
+<div class="main">
+  <div class="breadcrumb">Faculty / Transcript</div>
+  <h1 class="mb-1">Step 5 · Transcript · {{ script.name }} ({{ script.reg_no }})</h1>
+  <p class="text-muted mb-3">{{ script.subject }} — {{ script.exam_name }}</p>
+
+  <div class="split">
+    <div class="card">
+      <div class="card-title">Original Scan <small>File preview</small></div>
+      <div style="background:#f8faff;border-radius:12px;padding:16px;min-height:400px">
+        {% if script.file_path.endswith('.pdf') %}
+          <i class="fas fa-file-pdf" style="color:var(--danger);font-size:64px"></i>
+          <p class="text-muted mt-1">PDF file — <code>{{ script.file_path.split('/')[-1] }}</code></p>
+          <p class="text-muted">OCR processing already done. Edit transcript on right.</p>
+        {% else %}
+          <p class="text-muted">Image file — <code>{{ script.file_path.split('/')[-1] }}</code></p>
+          <p>OCR extraction completed via Tesseract.</p>
+        {% endif %}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Extracted Transcript <small>Editable</small></div>
+      <form method="post">
+        <textarea class="form-control" name="transcript_text" rows="20" data-testid="transcript-text">{{ transcript.transcript_text if transcript else '' }}</textarea>
+        <div class="mt-2 flex gap-1">
+          <button class="btn btn-primary" type="submit" data-testid="btn-save-transcript"><i class="fas fa-save"></i> Save Transcript</button>
+          <a href="{{ url_for('transcript_download', script_id=script.id, fmt='txt') }}" class="btn btn-secondary"><i class="fas fa-file-lines"></i> Download TXT</a>
+          <a href="{{ url_for('transcript_download', script_id=script.id, fmt='pdf') }}" class="btn btn-secondary"><i class="fas fa-file-pdf"></i> Download PDF</a>
+          <a href="{{ url_for('evaluate', script_id=script.id) }}" class="btn btn-primary" data-testid="btn-goto-eval"><i class="fas fa-brain"></i> Proceed to AI Evaluation</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+</div>
+{% endblock %}

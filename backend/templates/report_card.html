@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="app-shell">
+{% include '_student_sidebar.html' %}
+<div class="main">
+  <div class="breadcrumb no-print">Student / Report Card</div>
+  <div class="flex-between mb-2 no-print">
+    <h1>Official Report Card</h1>
+    <div class="flex gap-1">
+      <button onclick="window.print()" class="btn btn-secondary"><i class="fas fa-print"></i> Print</button>
+      <a href="{{ url_for('download_report_card', script_id=script_id) }}" class="btn btn-primary" data-testid="btn-download-rc"><i class="fas fa-file-pdf"></i> Download PDF</a>
+    </div>
+  </div>
+
+  <div class="card" id="report-card" style="border:2px solid var(--primary);border-radius:20px;padding:36px">
+    <div style="text-align:center;border-bottom:2px solid var(--primary);padding-bottom:16px;margin-bottom:20px">
+      <h1 style="color:var(--primary)"><i class="fas fa-graduation-cap"></i> ExamMind University</h1>
+      <p class="text-muted">Official Student Report Card · AI-Assisted Evaluation</p>
+    </div>
+
+    <div class="grid-2 mb-3">
+      <div>
+        <p><b>Student:</b> {{ script.name }}</p>
+        <p><b>Register No:</b> {{ script.reg_no }}</p>
+        <p><b>Department:</b> {{ script.department }}</p>
+        <p><b>Year:</b> {{ script.year }}</p>
+      </div>
+      <div>
+        <p><b>Subject:</b> {{ script.subject }}</p>
+        <p><b>Exam:</b> {{ script.exam_name }}</p>
+        <p><b>Exam Date:</b> {{ script.date or '—' }}</p>
+        <p><b>Result Date:</b> {{ now.strftime('%d %b %Y') }}</p>
+      </div>
+    </div>
+
+    <table class="data-table mb-3">
+      <thead><tr><th>Question</th><th>Max Marks</th><th>Awarded</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for q in questions %}
+          {% set m = (marks|selectattr('question_id','equalto',q.id)|list|first) %}
+          {% set awarded = m.marks_awarded if m else 0 %}
+          {% set pct = (awarded / q.max_marks * 100) if q.max_marks else 0 %}
+          <tr><td><b>{{ q.question_no }}</b></td><td class="num">{{ q.max_marks }}</td><td class="num">{{ awarded }}</td>
+              <td>{% if pct>=75 %}Excellent{% elif pct>=50 %}Good{% elif pct>=30 %}Fair{% else %}Needs Work{% endif %}</td></tr>
+        {% endfor %}
+        <tr style="background:var(--accent);font-weight:700">
+          <td>TOTAL</td><td class="num">{{ eval_row.max_total }}</td><td class="num">{{ eval_row.total_marks }}</td>
+          <td>{{ eval_row.grade }} ({{ eval_row.percentage }}%)</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="grid-2 mb-3">
+      {% for sec, v in section_totals.items() %}{% if v.max > 0 %}
+        <div><b>{{ sec }}:</b> {{ v.scored|round(1) }}/{{ v.max }} ({{ (v.scored/v.max*100)|round(1) }}%)</div>
+      {% endif %}{% endfor %}
+    </div>
+
+    <div style="background:#f8faff;padding:16px;border-radius:12px;margin-bottom:16px">
+      <b class="text-primary">AI Performance Summary</b>
+      <p class="mt-1">{{ eval_row.ai_summary }}</p>
+    </div>
+
+    {% if remarks %}
+    <div style="background:#fef3c7;padding:16px;border-radius:12px;margin-bottom:16px">
+      <b>Faculty Remarks</b>
+      <p class="mt-1">{{ remarks }}</p>
+    </div>
+    {% endif %}
+
+    <div class="flex-between mt-3">
+      <div style="font-size:12px;color:var(--muted)">
+        <p><b>Digital Signature:</b> ExamMind AI Evaluation System</p>
+        <p>Generated: {{ now.strftime('%d %b %Y, %H:%M') }}</p>
+      </div>
+      <div id="qr-code" style="text-align:center"><small class="text-muted">Verification QR</small></div>
+    </div>
+  </div>
+</div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script>
+new QRCode(document.getElementById('qr-code'), {
+  text: 'ExamMind|{{ script.reg_no }}|{{ eval_row.grade }}|{{ eval_row.percentage }}',
+  width: 90, height: 90, colorDark:'#0A66FF', colorLight:'#FFFFFF'
+});
+</script>
+{% endblock %}

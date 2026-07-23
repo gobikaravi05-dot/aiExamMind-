@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% set active='review' %}
+{% block content %}
+<div class="app-shell">
+{% include '_faculty_sidebar.html' %}
+<div class="main">
+  <div class="breadcrumb">Faculty / Review &amp; Approve</div>
+  <h1 class="mb-2">Step 3 · Review &amp; Approve <small class="text-muted" style="font-size:14px">— {{ exam.subject }} · {{ exam.exam_name }}</small></h1>
+
+  <div class="card mb-2">
+    <div class="flex-between">
+      <div><b>Status:</b> <span class="badge status-{{ exam.status }}">{{ exam.status|upper }}</span></div>
+      <div>Total Questions: <b>{{ questions|length }}</b> · Total Marks: <b>{{ questions|sum(attribute='max_marks') }}</b></div>
+    </div>
+  </div>
+
+  {% for q in questions %}
+  <div class="card mb-2">
+    <div class="flex-between mb-1">
+      <div><b>{{ q.question_no }}.</b> <span class="chip">{{ q.section_name }}</span> <span class="chip">{{ q.max_marks }} marks</span></div>
+    </div>
+    <p class="text-muted" style="font-size:12px">QUESTION</p>
+    <p>{{ q.question_text }}</p>
+    <p class="text-muted mt-2" style="font-size:12px">ANSWER KEY</p>
+    <p style="background:#f8faff;padding:12px;border-radius:10px;font-size:13.5px">{{ q.answer_text or '(No answer key yet)' }}</p>
+  </div>
+  {% endfor %}
+
+  <form method="post" class="mt-2">
+    <input type="hidden" name="exam_id" value="{{ exam.id }}">
+    <div class="flex gap-1">
+      <a href="{{ url_for('answer_key', exam_id=exam.id) }}" class="btn btn-secondary"><i class="fas fa-pen"></i> Edit Answer Keys</a>
+      <button type="submit" class="btn btn-primary" data-testid="btn-approve" data-confirm="Approve this question paper and answer key?"><i class="fas fa-check-double"></i> Approve Question Paper &amp; Answer Key</button>
+    </div>
+  </form>
+</div>
+</div>
+{% endblock %}

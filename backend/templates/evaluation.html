@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% set active='scripts' %}
+{% block content %}
+<div class="app-shell">
+{% include '_faculty_sidebar.html' %}
+<div class="main">
+  <div class="breadcrumb">Faculty / AI Evaluation</div>
+  <h1 class="mb-1">Step 6 · AI Evaluation · {{ script.name }} ({{ script.reg_no }})</h1>
+
+  {% if not eval_row %}
+    <div class="card mb-2">
+      <p>No evaluation yet. Click below to run the AI evaluator (similarity + LLM feedback).</p>
+      <form method="post"><input type="hidden" name="action" value="run_ai">
+        <button class="btn btn-primary" type="submit" data-testid="btn-run-ai"><i class="fas fa-brain"></i> Run AI Evaluation</button>
+      </form>
+    </div>
+  {% else %}
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-label">Total Marks</div><div class="kpi-value" data-testid="total-marks">{{ eval_row.total_marks }}/{{ eval_row.max_total }}</div></div>
+      <div class="kpi"><div class="kpi-label">Percentage</div><div class="kpi-value">{{ eval_row.percentage }}%</div></div>
+      <div class="kpi"><div class="kpi-label">Grade</div><div class="kpi-value">{{ eval_row.grade }}</div></div>
+      <div class="kpi"><div class="kpi-label">Status</div><div class="kpi-value" style="font-size:16px"><span class="badge status-{{ eval_row.status }}">{{ eval_row.status|upper }}</span></div></div>
+    </div>
+
+    <form method="post">
+      <input type="hidden" name="action" value="edit_marks">
+      <div class="card mb-2">
+        <div class="card-title">Question-wise Evaluation <small>Editable</small></div>
+        <div class="table-wrap">
+        <table class="data-table" data-testid="eval-table">
+          <thead><tr><th>Q</th><th>Question</th><th>Max</th><th>Similarity</th><th>Suggested</th><th>Confidence</th><th>Feedback (editable)</th></tr></thead>
+          <tbody>
+            {% for q in questions %}
+              {% set m = (marks|selectattr('question_id','equalto',q.id)|list|first) %}
+              <tr>
+                <td><b>{{ q.question_no }}</b></td>
+                <td style="max-width:260px">{{ q.question_text[:120] }}{% if q.question_text|length>120 %}…{% endif %}</td>
+                <td class="num">{{ q.max_marks }}</td>
+                <td class="num">{{ m.similarity if m }}%</td>
+                <td><input type="number" name="marks_{{q.id}}" value="{{ m.marks_awarded if m else 0 }}" min="0" max="{{ q.max_marks }}" step="0.5" class="form-control" style="width:80px" data-testid="input-marks-{{q.id}}"></td>
+                <td><span class="confidence-{{ m.confidence if m else 'Low' }}">{{ m.confidence if m else '-' }}</span></td>
+                <td><textarea name="feedback_{{q.id}}" rows="2" class="form-control" style="min-width:220px">{{ m.feedback if m else '' }}</textarea></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        </div>
+      </div>
+
+      <div class="card mb-2">
+        <div class="card-title">AI Summary &amp; Faculty Remarks</div>
+        <p><b>AI Summary:</b> {{ eval_row.ai_summary }}</p>
+        <div class="form-group mt-2"><label>Faculty Remarks</label>
+          <textarea class="form-control" name="remarks" rows="3" data-testid="input-remarks">{{ remarks_row.remarks if remarks_row else '' }}</textarea>
+        </div>
+      </div>
+
+      <div class="flex gap-1">
+        <button class="btn btn-secondary" type="submit"><i class="fas fa-save"></i> Save Marks &amp; Remarks</button>
+      </div>
+    </form>
+
+    <div class="mt-2 flex gap-1">
+      <form method="post" style="display:inline"><input type="hidden" name="action" value="run_ai">
+        <button class="btn btn-secondary" type="submit" data-confirm="Re-run AI? This resets edits."><i class="fas fa-arrows-rotate"></i> Re-run AI</button>
+      </form>
+      <form method="post" style="display:inline"><input type="hidden" name="action" value="approve">
+        <button class="btn btn-primary" type="submit" data-testid="btn-approve-final" data-confirm="Approve & publish final marks?"><i class="fas fa-check-double"></i> Approve &amp; Publish Final Marks</button>
+      </form>
+      <a href="{{ url_for('download_evaluated', script_id=script.id) }}" class="btn btn-secondary"><i class="fas fa-file-pdf"></i> Download Evaluated Sheet PDF</a>
+    </div>
+  {% endif %}
+</div>
+</div>
+{% endblock %}

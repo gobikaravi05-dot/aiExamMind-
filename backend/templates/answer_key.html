@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+{% set active='answer_key' %}
+{% block content %}
+<div class="app-shell">
+{% include '_faculty_sidebar.html' %}
+<div class="main">
+  <div class="breadcrumb">Faculty / Answer Key</div>
+  <h1 class="mb-2">Step 2 · Answer Key <small class="text-muted" style="font-size:14px">— {{ exam.subject }} · {{ exam.exam_name }}</small></h1>
+
+  <div class="grid-2 mb-2">
+    <div class="card">
+      <div class="card-title"><span><i class="fas fa-file-import"></i> Option A · Upload Answer Key</span></div>
+      <div class="dropzone" id="dz-ak">
+        <i class="fas fa-cloud-arrow-up"></i>
+        <p><b>Click or drop</b> answer key (PDF, DOCX, JPG)</p>
+        <input type="file" id="ak-file" hidden>
+        <p id="ak-status" class="text-muted mt-1"></p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span><i class="fas fa-wand-magic-sparkles"></i> Option B · AI Generate</span></div>
+      <p class="text-muted">Generate model answers using our LLM (Gemini). You can regenerate any individual answer.</p>
+      <button class="btn btn-primary mt-2" id="btn-gen-all" data-testid="btn-generate-all"><i class="fas fa-sparkles"></i> Generate All Model Answers</button>
+      <div id="gen-progress" class="text-muted mt-2"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Questions & Answer Keys</div>
+    {% for q in questions %}
+    <div class="mb-2" data-qid="{{ q.id }}">
+      <div class="flex-between">
+        <div><b>{{ q.question_no }}.</b> {{ q.question_text }}
+          <span class="chip">{{ q.max_marks }} marks</span> <span class="chip">{{ q.section_name }}</span></div>
+        <button class="btn btn-sm btn-secondary btn-regen" data-qid="{{ q.id }}" data-testid="btn-regen-{{q.id}}"><i class="fas fa-arrows-rotate"></i> Regenerate</button>
+      </div>
+      <textarea class="form-control mt-1 ak-text" data-qid="{{ q.id }}" data-testid="ak-text-{{q.id}}" rows="4" placeholder="Model answer…">{{ q.answer_text or '' }}</textarea>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="mt-2 flex gap-1">
+    <button class="btn btn-secondary" id="btn-save-draft" data-testid="btn-save-draft"><i class="fas fa-floppy-disk"></i> Save Draft</button>
+    <a href="{{ url_for('review_approve', exam_id=exam.id) }}" class="btn btn-primary" data-testid="btn-goto-review"><i class="fas fa-check"></i> Continue to Review</a>
+  </div>
+</div>
+</div>
+<script>
+async function saveAnswers() {
+  const answers = [...document.querySelectorAll('.ak-text')].map(t => ({ question_id: parseInt(t.dataset.qid), answer_text: t.value }));
+  const r = await fetch('/api/faculty/answer-key/save', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({answers}) });
+  const j = await r.json();
+  if (j.ok) showToast('Answer key saved', 'success');
+}
+document.getElementById('btn-save-draft').addEventListener('click', saveAnswers);
+
+async function generate(qid) {
+  const box = document.querySelector('.ak-text[data-qid="'+qid+'"]');
+  const original = box.value;
+  box.value = 'Generating with AI…';
+  box.disabled = true;
+  const r = await fetch('/api/faculty/answer-key/generate', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({question_id: qid}) });
+  const j = await r.json();
+  box.disabled = false;
+  box.value = j.answer || original;
+}
+document.querySelectorAll('.btn-regen').forEach(b => b.addEventListener('click', () => generate(parseInt(b.dataset.qid))));
+
+document.getElementById('btn-gen-all').addEventListener('click', async () => {
+  const boxes = [...document.querySelectorAll('.ak-text')];
+  const status = document.getElementById('gen-progress');
+  for (let i=0;i<boxes.length;i++) {
+    status.innerHTML = `<span class="loader"></span> Generating ${i+1}/${boxes.length}…`;
+    await generate(parseInt(boxes[i].dataset.qid));
+  }
+  status.textContent = 'Done. Review and save.';
+  await saveAnswers();
+});
+
+// Simple AK upload OCR (fills first empty box)
+initDropzone(document.getElementById('dz-ak'), document.getElementById('ak-file'), async (file) => {
+  const s = document.getElementById('ak-status'); s.innerHTML = '<span class="loader"></span> OCR…';
+  const fd = new FormData(); fd.append('file', file);
+  const r = await fetch('/api/faculty/ocr-extract', { method:'POST', body: fd });
+  const j = await r.json();
+  s.innerHTML = 'Extracted '+ (j.text||'').length + ' chars. Paste into any answer box as needed.';
+  navigator.clipboard.writeText(j.text||'');
+  showToast('OCR text copied to clipboard', 'success');
+});
+</script>
+{% endblock %}

@@ -1,0 +1,115 @@
+{% extends 'base.html' %}
+{% set active='question' %}
+{% block content %}
+<div class="app-shell">
+{% include '_faculty_sidebar.html' %}
+<div class="main">
+  <div class="breadcrumb">Faculty / Question Paper Upload</div>
+  <h1 class="mb-2">Step 1 · Upload Question Paper</h1>
+
+  <div class="card mb-2">
+    <div class="card-title">OCR Extract from File <small>Drag & drop PDF/JPG/PNG</small></div>
+    <div class="dropzone" id="dz" data-testid="qp-dropzone">
+      <i class="fas fa-cloud-arrow-up"></i>
+      <p><b>Click or drop</b> a question paper (PDF, JPG, PNG)</p>
+      <input type="file" id="qp-file" accept=".pdf,.jpg,.jpeg,.png,.webp" hidden>
+      <p id="dz-status" class="text-muted mt-1"></p>
+    </div>
+  </div>
+
+  <form method="post" id="qp-form">
+    <div class="card mb-2">
+      <div class="grid-3">
+        <div class="form-group"><label>Subject</label><input class="form-control" name="subject" required data-testid="input-subject" placeholder="e.g. Machine Learning"></div>
+        <div class="form-group"><label>Exam Name</label><input class="form-control" name="exam_name" required data-testid="input-exam-name" placeholder="e.g. Mid Semester"></div>
+        <div class="form-group"><label>Exam Date</label><input class="form-control" type="date" name="date" data-testid="input-date"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Questions <button type="button" class="btn btn-sm btn-secondary" id="add-q" data-testid="btn-add-question"><i class="fas fa-plus"></i> Add Question</button></div>
+      <div id="q-list"></div>
+      <input type="hidden" name="questions_json" id="questions_json">
+    </div>
+    <div class="mt-2 flex gap-1">
+      <button class="btn btn-primary" type="submit" data-testid="btn-save-qp"><i class="fas fa-save"></i> Save Question Paper</button>
+      <a href="{{ url_for('faculty_dashboard') }}" class="btn btn-secondary">Cancel</a>
+    </div>
+  </form>
+</div>
+</div>
+
+<template id="q-row-tpl">
+  <div class="question-row">
+    <input class="form-control" name="question_no" placeholder="Q1">
+    <textarea class="form-control" name="question_text" placeholder="Enter question text" rows="2"></textarea>
+    <input class="form-control" type="number" name="max_marks" placeholder="Max Marks" min="1">
+    <select class="form-control" name="section_name">
+      <option>Section A</option><option>Section B</option><option>Section C</option>
+    </select>
+    <button type="button" class="btn btn-sm btn-danger remove-q"><i class="fas fa-trash"></i></button>
+  </div>
+</template>
+<script>
+function initDropzone(zone, input, onFile) {
+    zone.onclick = () => input.click();
+    input.onchange = () => {
+        if (input.files.length) {
+            onFile(input.files[0]);
+        }
+    };
+}
+</script>
+
+<script>
+const list = document.getElementById('q-list');
+const tpl = document.getElementById('q-row-tpl');
+function addQuestion(data) {
+  const node = tpl.content.cloneNode(true);
+  if (data) {
+    node.querySelector('[name=question_no]').value = data.question_no || '';
+    node.querySelector('[name=question_text]').value = data.question_text || '';
+    node.querySelector('[name=max_marks]').value = data.max_marks || '';
+    if (data.section_name) node.querySelector('[name=section_name]').value = data.section_name;
+  }
+  node.querySelector('.remove-q').addEventListener('click', e => e.target.closest('.question-row').remove());
+  list.appendChild(node);
+}
+document.getElementById('add-q').addEventListener('click', () => addQuestion());
+// preload 3 empty rows
+addQuestion({question_no:'Q1', max_marks:10, section_name:'Section A'});
+addQuestion({question_no:'Q2', max_marks:10, section_name:'Section A'});
+addQuestion({question_no:'Q3', max_marks:5, section_name:'Section B'});
+console.log("typeof initDropzone =", typeof initDropzone);
+console.log("app.js loaded");
+// Dropzone + OCR
+initDropzone(document.getElementById('dz'), document.getElementById('qp-file'), async (file) => {
+  const status = document.getElementById('dz-status');
+  status.innerHTML = '<span class="loader"></span> Extracting text via Tesseract OCR…';
+  const fd = new FormData(); fd.append('file', file);
+  const r = await fetch('/api/faculty/ocr-extract', { method:'POST', body: fd });
+  const j = await r.json();
+  status.innerHTML = '<b>Extracted:</b> ' + (j.text ? j.text.slice(0,200)+'…' : 'no text');
+  // Try to auto-populate questions using simple Q1/Q2 splitter
+  const chunks = (j.text||'').split(/\bQ\s*(\d+)[\.:\)]?\s*/i).filter((v,i)=>i%2===0);
+  if (chunks.length > 1) {
+    list.innerHTML = '';
+    chunks.slice(1).forEach((txt,i) => addQuestion({question_no:'Q'+(i+1), question_text: txt.trim().slice(0,300), max_marks:10, section_name:'Section A'}));
+    showToast('OCR extracted '+ (chunks.length-1) +' questions', 'success');
+  } else {
+    showToast('OCR done. You can edit questions manually.', 'primary');
+  }
+});
+
+// Serialize on submit
+document.getElementById('qp-form').addEventListener('submit', e => {
+  const rows = [...list.querySelectorAll('.question-row')].map(r => ({
+    question_no: r.querySelector('[name=question_no]').value,
+    question_text: r.querySelector('[name=question_text]').value,
+    max_marks: r.querySelector('[name=max_marks]').value,
+    section_name: r.querySelector('[name=section_name]').value,
+  })).filter(q => q.question_no && q.question_text);
+  document.getElementById('questions_json').value = JSON.stringify(rows);
+});
+</script>
+{% endblock %}

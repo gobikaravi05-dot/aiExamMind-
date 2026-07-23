@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="landing">
+  <div class="landing-header">
+    <div class="logo-badge"><i class="fas fa-user-tie"></i> Faculty Portal</div>
+    <h1>Welcome back, Faculty</h1>
+    <p>Sign in to manage exams and evaluations</p>
+  </div>
+  <div class="glass-card" style="max-width:420px;width:100%">
+    <form method="post" data-testid="faculty-login-form">
+      <div class="form-group">
+        <label>Faculty ID</label>
+        <input class="form-control" name="faculty_id" required data-testid="faculty-id-input" placeholder="e.g. FAC001">
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input class="form-control" type="password" name="password" required data-testid="faculty-password-input" placeholder="••••••••">
+      </div>
+      <div class="checkbox-row">
+        <label><input type="checkbox" name="remember" data-testid="remember-checkbox"> Remember me</label>
+        <a href="#" data-testid="forgot-password-link">Forgot password?</a>
+      </div>
+      <button class="btn btn-primary btn-block" data-testid="faculty-submit-btn"><i class="fas fa-sign-in-alt"></i> Sign in</button>
+    </form>
+    <p class="sub mt-3" style="text-align:center">
+      Not a faculty? <a href="{{ url_for('student_login') }}">Student login</a> · <a href="{{ url_for('index') }}">Home</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

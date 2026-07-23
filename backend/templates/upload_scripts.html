@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% set active='scripts' %}
+{% block content %}
+<div class="app-shell">
+{% include '_faculty_sidebar.html' %}
+<div class="main">
+  <div class="breadcrumb">Faculty / Upload Answer Scripts</div>
+  <h1 class="mb-2">Step 4 · Upload Answer Scripts <small class="text-muted" style="font-size:14px">— {{ exam.subject }} · {{ exam.exam_name }}</small></h1>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Upload Script for a Student</div>
+      <form method="post" enctype="multipart/form-data" data-testid="upload-script-form">
+        <input type="hidden" name="exam_id" value="{{ exam.id }}">
+        <div class="form-group">
+          <label>Student Register No</label>
+          <select class="form-control" name="reg_no" required data-testid="select-student">
+            {% for s in students %}<option value="{{ s.reg_no }}">{{ s.reg_no }} — {{ s.name }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Answer Script File (PDF/JPG/PNG)</label>
+          <input type="file" class="form-control" name="script_file" accept=".pdf,.jpg,.jpeg,.png,.webp" required data-testid="input-script-file">
+        </div>
+        <button class="btn btn-primary" type="submit" data-testid="btn-start-ocr"><i class="fas fa-cog"></i> Upload &amp; Start OCR</button>
+      </form>
+    </div>
+    <div class="card">
+      <div class="card-title">Uploaded Scripts <small>{{ scripts|length }} total</small></div>
+      <div class="table-wrap" style="max-height:340px">
+        <table class="data-table">
+          <thead><tr><th>Reg No</th><th>Student</th><th>Uploaded</th><th>Action</th></tr></thead>
+          <tbody>
+          {% for s in scripts %}
+            <tr><td>{{ s.reg_no }}</td><td>{{ s.name }}</td><td>{{ s.uploaded_at[:19] if s.uploaded_at else '—' }}</td>
+              <td>
+                <a href="{{ url_for('transcript_page', script_id=s.id) }}" class="btn btn-sm btn-secondary"><i class="fas fa-eye"></i> Transcript</a>
+                <a href="{{ url_for('evaluate', script_id=s.id) }}" class="btn btn-sm btn-primary"><i class="fas fa-brain"></i> Evaluate</a>
+              </td></tr>
+          {% else %}
+            <tr><td colspan="4" class="text-center text-muted">No scripts uploaded yet</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+{% endblock %}

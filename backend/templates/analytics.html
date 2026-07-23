@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% set active='analytics' %}
+{% block content %}
+<div class="app-shell">
+{% include '_faculty_sidebar.html' %}
+<div class="main">
+  <div class="breadcrumb">Faculty / Analytics</div>
+  <div class="flex-between mb-2">
+    <h1>Step 8 · Analytics <small class="text-muted" style="font-size:14px">— {{ exam.subject }}</small></h1>
+    <a href="{{ url_for('analytics_download', exam_id=exam.id) }}" class="btn btn-primary" data-testid="btn-download-analytics"><i class="fas fa-file-pdf"></i> Download Analytics Report</a>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi"><div class="kpi-icon"><i class="fas fa-users"></i></div><div class="kpi-label">Total Students</div><div class="kpi-value">{{ stats.total_students }}</div></div>
+    <div class="kpi"><div class="kpi-icon"><i class="fas fa-chart-line"></i></div><div class="kpi-label">Average</div><div class="kpi-value">{{ stats.avg_pct }}%</div></div>
+    <div class="kpi"><div class="kpi-icon"><i class="fas fa-trophy"></i></div><div class="kpi-label">Highest</div><div class="kpi-value">{{ stats.max_pct }}%</div></div>
+    <div class="kpi"><div class="kpi-icon"><i class="fas fa-arrow-down"></i></div><div class="kpi-label">Lowest</div><div class="kpi-value">{{ stats.min_pct }}%</div></div>
+    <div class="kpi"><div class="kpi-icon"><i class="fas fa-percent"></i></div><div class="kpi-label">Pass %</div><div class="kpi-value">{{ stats.pass_pct }}%</div></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Question-wise Average</div>
+      <div class="bar-chart" id="qbar" style="padding-top:24px"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Section Performance</div>
+      <div class="pie-wrap"><div class="pie" id="sec-pie"></div><ul class="pie-legend" id="sec-legend" style="list-style:none;flex:1"></ul></div>
+    </div>
+  </div>
+
+  <div class="grid-2 mt-2">
+    <div class="card">
+      <div class="card-title">Score Distribution</div>
+      <div class="bar-chart" id="dist" style="padding-top:24px"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Difficult Questions (Heatmap)</div>
+      <div id="heatmap" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:8px"></div>
+      <p class="text-muted mt-2" style="font-size:12px">Darker = lower average score → more difficult</p>
+    </div>
+  </div>
+
+  <div class="grid-2 mt-2">
+    <div class="card">
+      <div class="card-title"><i class="fas fa-trophy text-warning"></i> Top 5 Students</div>
+      <table class="data-table"><thead><tr><th>#</th><th>Reg</th><th>Name</th><th>%</th><th>Grade</th></tr></thead>
+      <tbody>{% for r in stats.top5 %}<tr><td>{{ loop.index }}</td><td>{{ r.reg_no }}</td><td>{{ r.name }}</td><td class="num">{{ r.percentage }}%</td><td><span class="badge badge-primary">{{ r.grade }}</span></td></tr>{% endfor %}</tbody></table>
+    </div>
+    <div class="card">
+      <div class="card-title"><i class="fas fa-arrow-down text-danger"></i> Bottom 5 Students</div>
+      <table class="data-table"><thead><tr><th>#</th><th>Reg</th><th>Name</th><th>%</th><th>Grade</th></tr></thead>
+      <tbody>{% for r in stats.bottom5 %}<tr><td>{{ loop.index }}</td><td>{{ r.reg_no }}</td><td>{{ r.name }}</td><td class="num">{{ r.percentage }}%</td><td><span class="badge badge-primary">{{ r.grade }}</span></td></tr>{% endfor %}</tbody></table>
+    </div>
+  </div>
+</div>
+</div>
+<script>
+const perQ = {{ stats.per_question|tojson }};
+renderBarChart(document.getElementById('qbar'), perQ.map(q => ({label:q.question_no, value:q.avg, max:q.max_marks})));
+
+const secPct = {{ stats.sec_pct|tojson }};
+const colors = ['#0A66FF','#1E88E5','#64B5F6'];
+renderPie(document.getElementById('sec-pie'), document.getElementById('sec-legend'),
+  Object.entries(secPct).map(([k,v],i) => ({label:k+' — '+v+'%', value:v, color:colors[i]})));
+
+const buckets = {{ stats.buckets|tojson }};
+renderBarChart(document.getElementById('dist'), Object.entries(buckets).map(([k,v]) => ({label:k, value:v, max:Math.max(1,...Object.values(buckets))})));
+
+// heatmap
+const hm = document.getElementById('heatmap');
+perQ.forEach(q => {
+  const pct = q.max_marks ? (q.avg/q.max_marks) : 0;
+  const shade = Math.round(255 - pct*160);
+  const div = document.createElement('div');
+  div.style.cssText = `background:rgb(${shade},${shade+20},255);color:${pct<0.4?'white':'#0F172A'};padding:14px;border-radius:10px;text-align:center;font-weight:600;font-size:13px`;
+  div.innerHTML = `${q.question_no}<br><small>${q.avg}/${q.max_marks}</small>`;
+  hm.appendChild(div);
+});
+</script>
+{% endblock %}

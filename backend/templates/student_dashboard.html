@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% set active='dashboard' %}
+{% block content %}
+<div class="app-shell">
+{% include '_student_sidebar.html' %}
+<div class="main">
+  <div class="topbar">
+    <div>
+      <div class="breadcrumb">Student / Dashboard</div>
+      <h1 data-testid="page-title">Welcome, {{ student.name }}</h1>
+    </div>
+    <div class="user-chip"><div class="avatar">{{ student.name[0] }}</div>
+      <div><b>{{ student.reg_no }}</b><br><small class="text-muted">{{ student.department }}</small></div>
+    </div>
+  </div>
+
+  <div class="card mb-2">
+    <div class="card-title"><i class="fas fa-user-graduate text-primary"></i> Profile</div>
+    <div class="grid-3">
+      <div><small class="text-muted">Register No</small><br><b>{{ student.reg_no }}</b></div>
+      <div><small class="text-muted">Department</small><br><b>{{ student.department }}</b></div>
+      <div><small class="text-muted">Year</small><br><b>{{ student.year }}</b></div>
+    </div>
+  </div>
+
+  <h2 class="mb-2" id="status">My Exams &amp; Evaluation Status</h2>
+
+  {% for s in my_scripts %}
+  <div class="card mb-2">
+    <div class="flex-between mb-2">
+      <div><h3>{{ s.subject }} — {{ s.exam_name }}</h3><small class="text-muted">Exam date: {{ s.date or '—' }}</small></div>
+      <div>
+        {% if s.eval_status == 'published' %}
+          <span class="badge status-published">Published · {{ s.grade }} ({{ s.percentage }}%)</span>
+        {% elif s.eval_status == 'pending' %}
+          <span class="badge status-pending">Under Review</span>
+        {% else %}
+          <span class="badge badge-muted">Awaiting Evaluation</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="tracker" data-testid="progress-tracker">
+      <div class="step {% if s.transcript_id %}done{% endif %}"><div class="dot"><i class="fas fa-file-alt"></i></div><div class="label">Transcript Generated</div></div>
+      <div class="connector {% if s.transcript_id %}done{% endif %}"></div>
+      <div class="step {% if s.eval_id %}done{% endif %}"><div class="dot"><i class="fas fa-brain"></i></div><div class="label">AI Evaluation</div></div>
+      <div class="connector {% if s.eval_status=='pending' or s.eval_status=='published' %}done{% endif %}"></div>
+      <div class="step {% if s.eval_status=='pending' %}active{% elif s.eval_status=='published' %}done{% endif %}"><div class="dot"><i class="fas fa-user-tie"></i></div><div class="label">Faculty Review</div></div>
+      <div class="connector {% if s.eval_status=='published' %}done{% endif %}"></div>
+      <div class="step {% if s.eval_status=='published' %}done{% endif %}"><div class="dot"><i class="fas fa-award"></i></div><div class="label">Result Published</div></div>
+    </div>
+
+    {% if s.eval_status == 'published' %}
+    <div class="flex gap-1 mt-2">
+      <a href="{{ url_for('student_result', script_id=s.id) }}" class="btn btn-primary" data-testid="btn-view-result-{{s.id}}"><i class="fas fa-list-ol"></i> View Result</a>
+      <a href="{{ url_for('student_ai_suggestions', script_id=s.id) }}" class="btn btn-secondary" data-testid="btn-view-ai-{{s.id}}"><i class="fas fa-wand-magic-sparkles"></i> AI Suggestions</a>
+      <a href="{{ url_for('student_report_card', script_id=s.id) }}" class="btn btn-secondary" data-testid="btn-view-report-{{s.id}}"><i class="fas fa-award"></i> Report Card</a>
+    </div>
+    {% endif %}
+  </div>
+  {% else %}
+    <div class="card"><p class="text-muted">No exams found for your account.</p></div>
+  {% endfor %}
+</div>
+</div>
+{% endblock %}
